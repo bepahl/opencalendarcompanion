@@ -20,6 +20,8 @@ public sealed class PopupForm : Form
     readonly AppInfo app;
     DateTime lastHidden;
     bool restoring;
+    Point? dragOrigin;
+    Point? movedLocation;
 
     // Handles the app's own web messages (anything the shared host doesn't): (type, message).
     public Func<string, JsonElement, Task>? AppMessage;
@@ -108,7 +110,13 @@ public sealed class PopupForm : Form
         var y = wa.Top > screen.Bounds.Top ? wa.Top + margin : wa.Bottom - h - margin;
         if (anchor is { } a && screen.Bounds.Contains(a) && !wa.Contains(a)) lastAnchor = a;
         else if (anchor != null) lastAnchor = null;
-        if (lastAnchor is { } p && screen.Bounds.Contains(p))
+        if (movedLocation is { } moved)
+        {
+            var area = Screen.FromPoint(moved).WorkingArea;
+            x = Math.Clamp(moved.X, area.Left, Math.Max(area.Left, area.Right - w));
+            y = Math.Clamp(moved.Y, area.Top, Math.Max(area.Top, area.Bottom - h));
+        }
+        else if (lastAnchor is { } p && screen.Bounds.Contains(p))
         {
             var horizontalTaskbar = wa.Width == screen.Bounds.Width;
             if (horizontalTaskbar) x = Math.Clamp(p.X - w / 2, wa.Left + margin, wa.Right - w - margin);
@@ -133,6 +141,7 @@ public sealed class PopupForm : Form
         if (!IsOpen) return;
         WindowState = FormWindowState.Minimized;
         lastHidden = DateTime.UtcNow;
+        dragOrigin = null;
     }
 
     void Cloak(bool on)
@@ -169,11 +178,27 @@ public sealed class PopupForm : Form
         var type = Str(m, "type");
         switch (type)
         {
+            case "dragStart": dragOrigin = Location; break;
+            case "dragMove":
+                if (dragOrigin is { } origin && IsOpen &&
+                    m.TryGetProperty("x", out var dx) && dx.TryGetDouble(out var x) &&
+                    m.TryGetProperty("y", out var dy) && dy.TryGetDouble(out var y) &&
+                    double.IsFinite(x) && double.IsFinite(y))
+                {
+                    var area = Screen.FromPoint(Cursor.Position).WorkingArea;
+                    var scale = DeviceDpi / 96.0;
+                    Location = new Point(
+                        Math.Clamp(origin.X + (int)(x * scale), area.Left, Math.Max(area.Left, area.Right - Width)),
+                        Math.Clamp(origin.Y + (int)(y * scale), area.Top, Math.Max(area.Top, area.Bottom - Height)));
+                    movedLocation = Location;
+                }
+                break;
+            case "dragEnd": dragOrigin = null; break;
             case "join": Join(Str(m, "url")); break;
             case "open": OpenUrl(Str(m, "url")); break;
             case "copy":
                 try { if (Str(m, "text").Length > 0) Clipboard.SetText(Str(m, "text")); }
-                catch (ExternalException) { } // clipboard held by another app
+                catch (ExternalException ex) { MessageBox.Show("Couldn't copy to the clipboard:\n" + ex.Message, app.Name); }
                 break;
             case "mail": OpenUrl(MailtoUrl(Str(m, "to"), Str(m, "subject"))); break;
             case "hide": HidePopup(); break;

@@ -29,6 +29,7 @@ Each app checks GitHub for a new version a few seconds after it starts, and asks
 ## Features
 
 - **Pin it to the taskbar.** Clicking its taskbar button opens the calendar right above that button; click again (or click away) to tuck it away. The tray icon and **Ctrl+Alt+C** work too.
+- Drag either companion's title to move its popup; the location is remembered while it is running.
 - **Day view**: a color-coded timeline that uses your Outlook category colors. It shows a now line, overlapping meetings side by side, and tentative meetings hatched.
 - **Agenda view**: an upcoming list grouped by day.
 - **Week strip** with dots on busy days, a month picker, and Today, plus keyboard navigation (arrow keys, `t` for today, `Esc`).
@@ -44,9 +45,13 @@ Read-only by design. Creating or editing events opens Outlook on the web.
 
 - **Top**: the people you work with most, ranked by Outlook, with photos.
 - **Search** your organization's directory and your contacts.
+- Search results offer Teams chat and copy-email buttons without opening a person card.
 - **Recent**: people from your meetings over the last three weeks.
 - **Favorites**: star anyone; favorites are kept on this PC.
 - **My org** and every person's card: who they report to, all the way up, their direct reports, and who they work with. Click anyone to keep exploring.
+- Org charts show people, reports, peers, and managers as they load. Three manager levels load initially; **Show full org chain** requests the remaining levels. The first two Top contacts and hovered search results are prefetched, with two concurrent requests and a five-minute in-memory cache.
+- Person cards have a compact header and a visible two-column email, phone, office, and company grid. Copy icons beside email and phone replace hyperlinks; Back and Alt+Left return to the previous person, and Forward restores it.
+- Lightly outlined rows distinguish people across lists, with a thin connector in the manager chain.
 - **Chat**, **Call**, **Email**, and **Meet** buttons open Teams, your mail app, or Outlook on the web. There's no built-in chat; these are deep links.
 - **Right-click a person** for the same actions, plus Copy email and Add to favorites. **Ctrl+Alt+P** opens it from anywhere.
 

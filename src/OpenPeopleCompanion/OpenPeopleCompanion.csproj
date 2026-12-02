@@ -38,7 +38,7 @@
   <ItemGroup>
     <!-- The UI is embedded so the exe has no loose files; see PopupForm.ServeEmbedded. -->
     <EmbeddedResource Include="wwwroot\**\*" LogicalName="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Companion.Core\wwwroot\drag.js" LogicalName="wwwroot/drag.js" />
   </ItemGroup>
 
 </Project>
-
