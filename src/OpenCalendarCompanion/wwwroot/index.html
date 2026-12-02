@@ -53,6 +53,19 @@
   <div id="status" class="status" hidden></div>
   <div id="toast" class="toast" role="status" hidden></div>
   <div id="menu" class="menu" role="menu" hidden></div>
+  <dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle">
+    <form method="dialog">
+      <h2 id="settingsTitle">Calendar settings</h2>
+      <p>Open existing appointments:</p>
+      <label><input type="radio" name="opener" value="default"> Open items in default MAILTO app</label>
+      <label><input type="radio" name="opener" value="web"> Open items in Outlook on the web</label>
+      <p class="settings-note">Uses the app assigned to MAILTO links in Windows Settings. Outlook Classic opens the appointment directly; other apps may only open their home screen. Outlook on the web opens the exact event. New event still uses Outlook Classic.</p>
+      <div class="settings-actions">
+        <button value="cancel">Cancel</button>
+        <button class="save" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="app.js"></script>
 </body>

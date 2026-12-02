@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.ComponentModel;
 using Companion;
 
 namespace OpenCalendarCompanion;
@@ -29,7 +31,31 @@ static class Program
                             popup.Post(new { type = "error", id, message = ex.Message });
                         }
                         break;
-                    case "newEvent": PopupForm.OpenUrl("https://outlook.office.com/calendar/deeplink/compose"); break;
+                    case "openEvent":
+                        try
+                        {
+                            switch (PopupForm.Str(m, "opener"))
+                            {
+                                case "web": CalendarOpener.OpenWeb(PopupForm.Str(m, "webLink")); break;
+                                case "default":
+                                    CalendarOpener.OpenDefault(PopupForm.Str(m, "subject"), PopupForm.Str(m, "start"),
+                                        PopupForm.Str(m, "end"), m.GetProperty("isAllDay").GetBoolean());
+                                    break;
+                                default: throw new ArgumentException("Choose a calendar app in Settings before opening an event.");
+                            }
+                        }
+                        catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException or FormatException or Win32Exception)
+                        {
+                            MessageBox.Show(ex.Message, "Open Calendar Companion", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        }
+                        break;
+                    case "newEvent":
+                        try { OutlookClassic.NewEvent(); }
+                        catch (Exception ex) when (ex is COMException or InvalidOperationException or Win32Exception)
+                        {
+                            MessageBox.Show(ex.Message, "Open Calendar Companion", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        }
+                        break;
                 }
             };
         });

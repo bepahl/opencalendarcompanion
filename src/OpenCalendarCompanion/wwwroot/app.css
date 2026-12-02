@@ -178,3 +178,13 @@ main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction
 .menu button { display: block; width: 100%; text-align: left; padding: 7px 12px; border-radius: 4px; }
 .menu button:hover, .menu button:focus { background: var(--surface-hover); outline: none; }
 .menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+.settings-dialog { width: min(380px, calc(100% - 24px)); padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: 0 12px 32px rgba(0,0,0,.4); font: inherit; }
+.settings-dialog::backdrop { background: rgba(0,0,0,.5); }
+.settings-dialog h2 { margin: 0 0 12px; font-size: 18px; }
+.settings-dialog p { margin: 0 0 10px; }
+.settings-dialog label { display: flex; align-items: flex-start; gap: 8px; padding: 9px 0; cursor: pointer; }
+.settings-dialog input { flex: none; margin-top: 3px; accent-color: var(--brand); }
+.settings-dialog .settings-note { margin: 10px 0 16px; color: var(--text-2); font-size: 12px; }
+.settings-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.settings-actions button { padding: 7px 14px; border-radius: 6px; background: var(--bg); }
+.settings-actions button.save { background: var(--brand); color: #fff; }

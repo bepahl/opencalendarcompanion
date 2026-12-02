@@ -117,6 +117,7 @@ const state = {
   query: "",
   search: null,         // { events, loadedAt }
   lastShown: Date.now(),
+  appointmentOpener: localStorage.getItem("appointmentOpener") === "web" ? "web" : "default",
 };
 
 function parseEvent(e) {
@@ -223,12 +224,21 @@ function statusClasses(ev) {
 }
 
 function joinButton(ev, iconOnly) {
-  return h("button", { class: "join" + (iconOnly ? " icon-only" : ""), title: "Join", "aria-label": `Join ${ev.subject}`,
+  return h("button", { class: "join" + (iconOnly ? " icon-only" : ""), title: `${eventTooltip(ev)}\nClick to join`, "aria-label": `Join ${ev.subject}`,
     onclick: (e) => { e.stopPropagation(); join(ev); } }, icon("video"), iconOnly ? null : "Join");
 }
 
 function details(ev) {
   return [ev.location, ev.isOrganizer ? null : ev.organizer].filter(Boolean);
+}
+
+function eventTooltip(ev) {
+  const starts = fmtAgendaDay.format(ev.s);
+  const ends = fmtAgendaDay.format(ev.isAllDay ? addDays(ev.e, -1) : ev.e);
+  const when = ev.isAllDay
+    ? `Starts: ${starts} (all day)\nEnds: ${ends} (all day)`
+    : `Starts: ${starts}, ${fmtTime.format(ev.s)}\nEnds: ${ends}, ${fmtTime.format(ev.e)}`;
+  return `${ev.subject}\n${when}\nOrganizer: ${ev.organizer || (ev.isOrganizer ? "You" : "Not available")}`;
 }
 
 function renderDay(scroll) {
@@ -239,6 +249,7 @@ function renderDay(scroll) {
 
   $("allDay").replaceChildren(...allDay.map((ev) =>
     h("div", { class: ["event", "compact", ...statusClasses(ev)].join(" "), style: colorVars(ev), tabindex: 0,
+      title: eventTooltip(ev),
       onclick: () => openEvent(ev), oncontextmenu: (e) => eventMenu(e, ev) },
       h("span", { class: "line" }, h("span", { class: "t" }, ev.subject)))));
 
@@ -283,7 +294,7 @@ function renderDay(scroll) {
     }
     if (ev.isRecurring && height >= 56 && pxWidth > 80) body.push(icon("recur", "recur"));
     grid.append(h("div", {
-      class: cls.join(" "), tabindex: 0, role: "button", "aria-label": `${ev.subject}, ${fmtTime.format(ev.s)} to ${fmtTime.format(ev.e)}`,
+      class: cls.join(" "), tabindex: 0, role: "button", "aria-label": eventTooltip(ev), title: eventTooltip(ev),
       style: { ...colorVars(ev), top: top + "px", height: height + "px",
         left: `calc(${it.col / it.cols * 100}% + 1px)`, width: `calc(${it.span / it.cols * 100}% - 3px)` },
       onclick: () => openEvent(ev), oncontextmenu: (e) => eventMenu(e, ev),
@@ -355,6 +366,7 @@ function agendaList(groups, emptyText) {
     for (const ev of list) {
       const time = ev.isAllDay ? "All day" : fmtTime.format(ev.s);
       wrap.append(h("div", { class: ["ag-item", ...statusClasses(ev)].join(" "), role: "button", tabindex: 0, style: colorVars(ev),
+        title: eventTooltip(ev), "aria-label": eventTooltip(ev),
         onclick: () => openEvent(ev), oncontextmenu: (e) => eventMenu(e, ev), onkeydown: (e) => { if (e.key === "Enter") openEvent(ev); } },
         h("div", { class: "ag-time" }, time, ev.isAllDay ? null : h("div", { class: "sub" }, fmtTime.format(ev.e))),
         h("div", { class: "ag-bar" }),
@@ -427,7 +439,7 @@ function renderUpNext() {
     h("span", { class: "subject" }, ev.subject),
     ...(started ? [] : [h("span", { class: "when" }, `Starts in ${duration(ev.s - new Date())}`)]));
   el.onclick = () => (ev.joinUrl ? join(ev) : openEvent(ev));
-  el.title = ev.joinUrl ? "Join" : "Open";
+  el.title = `${eventTooltip(ev)}\nClick to ${ev.joinUrl ? "join" : "open"}`;
   el.hidden = false;
 }
 
@@ -453,7 +465,10 @@ function renderPicker() {
 
 // ---------- actions ----------
 function join(ev) { send({ type: "join", url: ev.joinUrl }); }
-function openEvent(ev) { if (ev.webLink) send({ type: "open", url: ev.webLink }); }
+function openEvent(ev) {
+  send({ type: "openEvent", opener: state.appointmentOpener, subject: ev.subject, start: ev.start,
+    end: ev.end, isAllDay: ev.isAllDay, webLink: ev.webLink });
+}
 
 function toast(text) {
   const el = $("toast");
@@ -480,7 +495,7 @@ function eventMenu(e, ev) {
   showMenu(e.clientX, e.clientY, [
     ev.joinUrl && ["Join", () => join(ev)],
     ev.joinUrl && ["Copy meeting link", () => { send({ type: "copy", text: ev.joinUrl }); toast("Join link copied"); }],
-    ev.webLink && ["Open in Outlook", () => openEvent(ev)],
+    [state.appointmentOpener === "web" ? "Open in Outlook on the web" : "Open in default MAILTO app", () => openEvent(ev)],
     ev.organizerEmail && !ev.isOrganizer && ["Email organizer", () => send({ type: "mail", to: ev.organizerEmail, subject: ev.subject })],
   ]);
 }
@@ -506,10 +521,20 @@ $("more").onclick = (e) => {
   showMenu(r.right - 220, r.bottom + 4, [
     ["Refresh", () => refresh(true)],
     ["Open Outlook on the web", () => send({ type: "open", url: "https://outlook.office.com/calendar/" })],
+    ["Settings...", () => {
+      const dialog = $("settingsDialog");
+      dialog.querySelector(`input[value="${state.appointmentOpener}"]`).checked = true;
+      dialog.showModal();
+    }],
     "-",
     ["About Open Calendar Companion", () => send({ type: "open", url: "https://github.com/shanselman/opencalendarcompanion" })],
   ]);
 };
+$("settingsDialog").addEventListener("close", (e) => {
+  if (e.currentTarget.returnValue !== "save") return;
+  state.appointmentOpener = e.currentTarget.querySelector('input[name="opener"]:checked').value;
+  localStorage.setItem("appointmentOpener", state.appointmentOpener);
+});
 
 let searchTimer;
 $("search").addEventListener("input", (e) => {
@@ -521,6 +546,7 @@ document.addEventListener("click", (e) => { if (!$("menu").contains(e.target) &&
 document.addEventListener("contextmenu", (e) => { if (!e.defaultPrevented && e.target.tagName !== "INPUT") e.preventDefault(); });
 document.addEventListener("keydown", (e) => {
   const inInput = e.target.tagName === "INPUT";
+  if ($("settingsDialog").open) return;
   if (e.key === "Escape") {
     if (!$("menu").hidden) hideMenu();
     else if (!$("monthPicker").hidden) $("dateHeading").click();
