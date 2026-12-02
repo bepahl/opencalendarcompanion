@@ -236,8 +236,8 @@ function eventTooltip(ev) {
   const starts = fmtAgendaDay.format(ev.s);
   const ends = fmtAgendaDay.format(ev.isAllDay ? addDays(ev.e, -1) : ev.e);
   const when = ev.isAllDay
-    ? `Starts: ${starts} (all day)\nEnds: ${ends} (all day)`
-    : `Starts: ${starts}, ${fmtTime.format(ev.s)}\nEnds: ${ends}, ${fmtTime.format(ev.e)}`;
+    ? `Starts: All day, ${starts}\nEnds: All day, ${ends}`
+    : `Starts: ${fmtTime.format(ev.s)}, ${starts}\nEnds: ${fmtTime.format(ev.e)}, ${ends}`;
   return `${ev.subject}\n${when}\nOrganizer: ${ev.organizer || (ev.isOrganizer ? "You" : "Not available")}`;
 }
 
